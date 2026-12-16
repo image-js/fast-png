@@ -109,16 +109,22 @@ export default class PngEncoder extends IOBuffer {
     writeCrc(this, 4 + paletteLength);
   }
 
+  // https://www.w3.org/TR/PNG/#11tRNS
   private encodeTRNS() {
-    const alpha = (this._png.palette as IndexedColors).filter((color) => {
-      return color.at(-1) !== 255;
-    });
-    this.writeUint32(alpha.length);
-    this.writeChars('tRNS');
-    for (const el of alpha) {
-      this.writeByte(el.at(-1) as number);
+    const palette = this._png.palette as IndexedColors;
+    // Alpha values are mapped to palette entries by position, so the chunk
+    // must contain one byte per entry up to the last non-opaque entry.
+    // Trailing opaque entries are omitted and interior ones are kept as 255.
+    let alphaLength = palette.length;
+    while (alphaLength > 0 && palette[alphaLength - 1].at(-1) === 255) {
+      alphaLength--;
     }
-    writeCrc(this, 4 + alpha.length);
+    this.writeUint32(alphaLength);
+    this.writeChars('tRNS');
+    for (let i = 0; i < alphaLength; i++) {
+      this.writeByte(palette[i].at(-1) as number);
+    }
+    writeCrc(this, 4 + alphaLength);
   }
 
   // https://www.w3.org/TR/PNG/#11IDAT

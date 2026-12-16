@@ -224,6 +224,47 @@ describe('encode', () => {
     expect(result).toStrictEqual(decoded);
   });
 
+  it('PLTE and tRNS chunks with an opaque color before a transparent color', () => {
+    const palette = [
+      [255, 0, 0, 255],
+      [0, 0, 255, 0],
+    ];
+    const encoded = encode({
+      width: 2,
+      height: 1,
+      channels: 1,
+      depth: 8,
+      palette,
+      data: Uint8Array.of(0, 1),
+    });
+
+    const decoded = decode(encoded);
+
+    expect(decoded.palette).toStrictEqual(palette);
+  });
+
+  it('PLTE and tRNS chunks with opaque colors between transparent colors', () => {
+    const palette = [
+      [0, 0, 0, 255],
+      [10, 20, 30, 128],
+      [40, 50, 60, 255],
+      [70, 80, 90, 0],
+      [100, 110, 120, 255],
+    ];
+    const encoded = encode({
+      width: 5,
+      height: 1,
+      channels: 1,
+      depth: 8,
+      palette,
+      data: Uint8Array.of(0, 1, 2, 3, 4),
+    });
+
+    const decoded = decode(encoded);
+
+    expect(decoded.palette).toStrictEqual(palette);
+  });
+
   it('tEXt chunk - invalid data', () => {
     expect(() =>
       encode({ ...simpleRGBAImageData, text: { 'InvalidK€yword': 'value' } }),
